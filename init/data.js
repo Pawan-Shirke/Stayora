@@ -166,7 +166,7 @@ const sampleListings = [
         image: "https://images.unsplash.com/photo-1586375300773-8384e3e4916f?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTN8fGxvZGdlfGVufDB8fDB8fHww&auto=format&fit=crop&w=800&q=60",
         price: 1100,
         location: "Montana",
-        country: "United States"
+        country: "Unid States"
     },
     {
         title: "Beachfront Villa in Greece",
