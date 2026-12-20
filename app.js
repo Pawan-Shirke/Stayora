@@ -4,6 +4,8 @@ const mongoose = require("mongoose");
 const ejs = require("ejs");
 const listing = require("./models/listing.js");
 const path = require("path")
+const methodOverride = require("method-override");
+const ejsMate = require("ejs-mate");
 
 const MONGO_URL = "mongodb://127.0.0.1:27017/Stayora";
 main().then(() => {
@@ -19,6 +21,9 @@ async function main(){
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 app.use(express.urlencoded({extended: true}));
+app.use(methodOverride("_method"));
+app.engine('ejs', ejsMate);
+app.use(express.static(path.join(__dirname, "/public")));
 
 //Show All listing Route
 app.get("/Listings", async (req,res) => {
@@ -44,11 +49,28 @@ app.post("/listings", async (req,res) => {
     res.redirect("/listings");
 });
 
+// Edit exisitng Listing route
+app.get("/Listings/:id/edit", async (req,res) =>{
+    let { id } = req.params;
+    const editListing = await  listing.findById(id);
+    res.render("listings/edit.ejs", {editListing});
+});
+
+//Update existing Route
+app.put("/Listings/:id", async (req, res) => {
+    let { id } = req.params;
+    await listing.findByIdAndUpdate(id, { ...req.body.listing });
+    res.redirect(`/Listings/${id}`);
+});
+
+app.delete("/Listings/:id", async (req, res) => {
+    let { id } = req.params;
+    const deletedListing = await listing.findByIdAndDelete(id);
+    console.log("Deleted Listing:", deletedListing);
+    res.redirect("/Listings");
+});
 
 
-app.get("/listings/id/edit", (req,res) =>{
-    
-})
 app.listen(8000, () => {
     console.log("Server is running on PORT-8000");
 });
