@@ -6,6 +6,8 @@ const listing = require("./models/listing.js");
 const path = require("path")
 const methodOverride = require("method-override");
 const ejsMate = require("ejs-mate");
+const wrapAsync = require("./utils/WrapAsync.js");
+const expressError = require("./utils/ExpressError.js");
 
 const MONGO_URL = "mongodb://127.0.0.1:27017/Stayora";
 main().then(() => {
@@ -26,10 +28,10 @@ app.engine('ejs', ejsMate);
 app.use(express.static(path.join(__dirname, "/public")));
 
 //Show All listing Route
-app.get("/Listings", async (req,res) => {
+app.get("/Listings", wrapAsync(async (req,res) => {
     const allListings = await listing.find({});
     res.render("listings/index.ejs", { allListings });
-});
+}));
 
 //New Listing Route
 app.get("/listings/new", (req,res) => {
@@ -37,24 +39,28 @@ app.get("/listings/new", (req,res) => {
 })
 
 //Show Listing Detail Route
-app.get("/Listings/:id", async (req,res) => {
+app.get("/Listings/:id", wrapAsync(async (req,res) => {
     let { id } = req.params;
     const showListing = await listing.findById(id);
     res.render("listings/show.ejs", {showListing} )
-});
+}));
 
-app.post("/listings", async (req,res) => {
+//Create New Route
+app.post("/listings", wrapAsync( async(req,res,next) => {
+    if(!req.body.listing){
+        throw new expressError(400, "Send valid data for Listing");
+    }
     const newListing = new listing(req.body.listing);
-    await newListing.save();
+    await newListing.save(); 
     res.redirect("/listings");
-});
+}));
 
 // Edit exisitng Listing route
-app.get("/Listings/:id/edit", async (req,res) =>{
+app.get("/Listings/:id/edit", wrapAsync(async (req,res) =>{
     let { id } = req.params;
     const editListing = await  listing.findById(id);
     res.render("listings/edit.ejs", {editListing});
-});
+}));
 
 //Update existing Route
 app.put("/Listings/:id", async (req, res) => {
@@ -63,11 +69,22 @@ app.put("/Listings/:id", async (req, res) => {
     res.redirect(`/Listings/${id}`);
 });
 
-app.delete("/Listings/:id", async (req, res) => {
+//Delete an Listing
+app.delete("/Listings/:id", wrapAsync(async (req, res) => {
     let { id } = req.params;
     const deletedListing = await listing.findByIdAndDelete(id);
     console.log("Deleted Listing:", deletedListing);
     res.redirect("/Listings");
+}));
+
+app.all("/{*splat}", (req, res, next) => {
+    next(new expressError(404, "Page not found"));
+});
+
+app.use((err, req, res, next) => {
+    let {statusCode = 500, message = "Something went wrong"} = err;
+    res.status(statusCode).render("listings/error.ejs", {message});
+    //res.status(statusCode).send(message);
 });
 
 
