@@ -8,6 +8,7 @@ const methodOverride = require("method-override");
 const ejsMate = require("ejs-mate");
 const wrapAsync = require("./utils/WrapAsync.js");
 const expressError = require("./utils/ExpressError.js");
+const {listingSchema} = require("./schema.js");
 
 const MONGO_URL = "mongodb://127.0.0.1:27017/Stayora";
 main().then(() => {
@@ -26,6 +27,17 @@ app.use(express.urlencoded({extended: true}));
 app.use(methodOverride("_method"));
 app.engine('ejs', ejsMate);
 app.use(express.static(path.join(__dirname, "/public")));
+
+const validateListing = (req, res, next) => {
+    let {error} = listingSchema.validate(req.body);
+    if(error){
+        let errMsg = error.details.map((el) => el.message).join(",");
+        throw new expressError(400, errMsg);
+    }
+    else{
+        next();
+    }
+}
 
 //Show All listing Route
 app.get("/Listings", wrapAsync(async (req,res) => {
@@ -46,10 +58,7 @@ app.get("/Listings/:id", wrapAsync(async (req,res) => {
 }));
 
 //Create New Route
-app.post("/listings", wrapAsync( async(req,res,next) => {
-    if(!req.body.listing){
-        throw new expressError(400, "Send valid data for Listing");
-    }
+app.post("/listings", validateListing, wrapAsync( async(req,res,next) => {
     const newListing = new listing(req.body.listing);
     await newListing.save(); 
     res.redirect("/listings");
@@ -63,7 +72,7 @@ app.get("/Listings/:id/edit", wrapAsync(async (req,res) =>{
 }));
 
 //Update existing Route
-app.put("/Listings/:id", async (req, res) => {
+app.put("/Listings/:id", validateListing, async (req, res) => {
     let { id } = req.params;
     await listing.findByIdAndUpdate(id, { ...req.body.listing });
     res.redirect(`/Listings/${id}`);
